@@ -11,12 +11,54 @@ services:
       NODE_ENV: production
       PORT: 3005
       APP_VERSION: ${APP_VERSION:-unknown}
+      REDIS_URL: redis://redis:6379
     # Only nginx (on this host) may reach the API: no plain-HTTP access from
     # the internet, and X-Forwarded-For can't be forged past the rate limits
     ports:
      - "127.0.0.1:3005:3005"
     volumes:
       - bookon_uploads:/app/uploads
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - bookon-network
+
+  # Background jobs (emails with retries, recommendations, reader alerts).
+  # Same image as the API, built by `docker compose build bookon-api`.
+  bookon-worker:
+    container_name: bookon-worker
+    image: bookon-bookon-api:latest
+    pull_policy: never
+    command: ["node", "dist/worker.js"]
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      NODE_ENV: production
+      APP_VERSION: ${APP_VERSION:-unknown}
+      REDIS_URL: redis://redis:6379
+    stop_grace_period: 30s
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - bookon-network
+
+  # Job queue storage. Never published on the host; persisted to disk;
+  # noeviction because BullMQ must never lose keys under memory pressure.
+  redis:
+    container_name: bookon-redis
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
+    restart: unless-stopped
+    volumes:
+      - bookon_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
     networks:
       - bookon-network
 
@@ -26,6 +68,7 @@ networks:
 
 volumes:
   bookon_uploads:
+  bookon_redis:
 
 # ishga tushirish:
 # docker compose up -d --build

@@ -7,6 +7,7 @@ import OrderService from "../models/Order.service";
 import { OrderInquiry, OrderUpdateInput } from "../libs/types/order";
 import { OrderStatus } from "../libs/types/enums/order.enum";
 import { realtime } from "../realtime";
+import notifyService from "../models/Notify.service";
 
 const orderService = new OrderService();
 
@@ -17,6 +18,8 @@ orderController.createOrder = async (req: ExtendedRequest, res: Response ) => {
       console.log("createOrder");
       const result = await orderService.createOrder(req.member, req.body);
       realtime.orderCreated(result);
+      // the cart became an order: no "books are waiting" reminder
+      notifyService.clearCart(String(req.member._id)).catch(() => undefined);
 
    res.status(HttpCode.CREATED).json({result});
    } catch(err) {

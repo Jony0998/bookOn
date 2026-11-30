@@ -1,4 +1,5 @@
 import nodemailer, { Transporter } from "nodemailer";
+import { enqueueMail } from "../../queue";
 
 /**
  * Transactional email over SMTP (any provider: Resend, Gmail, Mailgun, ...).
@@ -26,7 +27,7 @@ const smtpSettings = () => {
   return null;
 };
 export type MailLang = "uz" | "ru" | "en";
-export type MailKind = "verify" | "reset" | "reply";
+export type MailKind = "verify" | "reset" | "reply" | "back" | "cart";
 
 const isProduction = process.env.NODE_ENV === "production";
 let transporter: Transporter | null | undefined;
@@ -69,6 +70,16 @@ const COPY: Record<MailKind, Record<MailLang, { subject: string; title: string; 
     ru: { subject: "BookOn: ответ на ваше обращение", title: "Здравствуйте, {{nick}}!", body: "Библиотека BookOn ответила на ваше обращение:", button: "Открыть переписку", note: "Нажмите кнопку, чтобы ответить. Эта ссылка только для вас — не передавайте её другим." },
     en: { subject: "BookOn: a reply to your message", title: "Hi {{nick}}!", body: "The BookOn library replied to your message:", button: "Open the conversation", note: "Press the button to reply. This link is only for you — please don't share it." },
   },
+  back: {
+    uz: { subject: "BookOn: kutgan kitobingiz yana sotuvda", title: "Salom, {{nick}}!", body: "Siz kutayotgan kitob omborga qaytdi:", button: "Kitobni koʻrish", note: "Siz bu kitob uchun “Kelganda xabar bering” tugmasini bosgansiz. Bu xabar bir marta yuboriladi." },
+    ru: { subject: "BookOn: книга, которую вы ждали, снова в продаже", title: "Здравствуйте, {{nick}}!", body: "Книга, которую вы ждали, снова на складе:", button: "Посмотреть книгу", note: "Вы нажали «Сообщить о поступлении» для этой книги. Это письмо отправляется один раз." },
+    en: { subject: "BookOn: the book you wanted is back", title: "Hi {{nick}}!", body: "The book you were waiting for is back in stock:", button: "See the book", note: "You asked us to tell you when this book is back. This email is sent once." },
+  },
+  cart: {
+    uz: { subject: "BookOn: savatingizda kitoblar qoldi", title: "Salom, {{nick}}!", body: "Savatingizda kitoblar sizni kutmoqda:", button: "Buyurtmani rasmiylashtirish", note: "Bu eslatma bir marta yuboriladi. Toʻlov kitoblar yetkazilganda amalga oshiriladi." },
+    ru: { subject: "BookOn: в корзине остались книги", title: "Здравствуйте, {{nick}}!", body: "В вашей корзине ждут книги:", button: "Оформить заказ", note: "Это напоминание отправляется один раз. Оплата — при доставке." },
+    en: { subject: "BookOn: books are waiting in your cart", title: "Hi {{nick}}!", body: "Some books are waiting in your cart:", button: "Check out", note: "This reminder is sent once. You pay when the books are delivered." },
+  },
 };
 
 const escapeHtml = (value: string) =>
@@ -94,24 +105,42 @@ ${quoteHtml}
   return { subject: c.subject, html, text };
 };
 
-/** Sends (or, without SMTP in development, logs) a verify/reset/reply email. Never throws. */
-export const sendAuthMail = async (kind: MailKind, to: string, nick: string, link: string, lang: MailLang, quote?: string): Promise<boolean> => {
+export interface MailJob {
+  kind: MailKind;
+  to: string;
+  nick: string;
+  link: string;
+  lang: MailLang;
+  quote?: string;
+}
+
+/**
+ * Delivers one email now. Throws when the provider refuses it, so the queue
+ * can retry. Without SMTP it logs (development) and reports "skipped".
+ */
+export const deliverMail = async ({ kind, to, nick, link, lang, quote }: MailJob): Promise<"sent" | "skipped"> => {
   const mail = render(kind, lang, nick, link, quote);
   const transport = getTransporter();
   if (!transport) {
     if (isProduction) console.warn(`[mail] SMTP not configured, ${kind} email to ${to} not sent`);
     else console.info(`[mail] (dev, not sent) ${kind} -> ${to}: ${link}`);
-    return false;
+    return "skipped";
   }
+  await transport.sendMail({ from: process.env.MAIL_FROM || DEFAULT_FROM, to, subject: mail.subject, html: mail.html, text: mail.text });
+  return "sent";
+};
+
+/**
+ * Hand an email to whoever sends it: the job queue when Redis is configured
+ * (retried with back-off by the worker), otherwise sent right away.
+ * Returns true when the email is on its way (queued or sent). Never throws.
+ */
+export const sendAuthMail = async (kind: MailKind, to: string, nick: string, link: string, lang: MailLang, quote?: string): Promise<boolean> => {
+  const job: MailJob = { kind, to, nick, link, lang, quote };
   try {
-    await transport.sendMail({
-      from: process.env.MAIL_FROM || DEFAULT_FROM,
-      to,
-      subject: mail.subject,
-      html: mail.html,
-      text: mail.text,
-    });
-    return true;
+    const queued = await enqueueMail(job);
+    if (queued) return true;
+    return (await deliverMail(job)) === "sent";
   } catch (err: any) {
     console.error(`[mail] ${kind} email to ${to} failed:`, err?.message || err);
     return false;

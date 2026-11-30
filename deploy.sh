@@ -21,10 +21,12 @@ echo "Deploying $(git log --oneline -1)"
 docker tag bookon-bookon-api:latest bookon-bookon-api:rollback 2>/dev/null || true
 
 docker compose build bookon-api
-docker compose up -d bookon-api
+# redis first (healthy), then the API and the worker — both run the new image
+docker compose up -d redis bookon-api bookon-worker
 
 healthy() {
-  curl -fsS --max-time 5 http://127.0.0.1:3005/health 2>/dev/null | grep -q '"status":"ok"'
+  curl -fsS --max-time 5 http://127.0.0.1:3005/health 2>/dev/null | grep -q '"status":"ok"' &&
+    docker logs --since 5m bookon-worker 2>&1 | grep -q "\[worker\] ready"
 }
 
 for i in $(seq 1 30); do
@@ -35,12 +37,14 @@ done
 if ! healthy; then
   echo "New version is NOT healthy after 60 s — rolling back."
   docker logs --tail 30 bookon-api || true
+  docker logs --tail 30 bookon-worker || true
   if docker image inspect bookon-bookon-api:rollback >/dev/null 2>&1; then
     docker tag bookon-bookon-api:rollback bookon-bookon-api:latest
-    APP_VERSION="rollback" docker compose up -d --no-build bookon-api
+    APP_VERSION="rollback" docker compose up -d --no-build bookon-api bookon-worker
   fi
   exit 1
 fi
+docker logs --tail 3 bookon-worker
 
 echo "Healthy: $(curl -fsS http://127.0.0.1:3005/health)"
 docker logs --tail 6 bookon-api

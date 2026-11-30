@@ -19,6 +19,7 @@ import mongoose from "mongoose";
 import { mailConfigured } from "./libs/utils/mailer";
 import { BOOK_INDEX, ensureBookIndex } from "./libs/search/books-index";
 import { startRecommendationJob } from "./models/Recommendation.service";
+import { queueEnabled } from "./queue";
 
 mongoose.set("strictQuery", true);
 
@@ -52,8 +53,10 @@ mongoose
       .then((r) => console.info(`Search index "${BOOK_INDEX}": ${r.action}, ${r.state}${r.detail ? ` (${r.detail})` : ""}`))
       .catch(() => {});
 
-    // "Similar books" / "for you": precomputed in the background every 6 hours
-    startRecommendationJob();
+    // "Similar books" / "for you": precomputed every 6 hours — by the worker's
+    // job scheduler when the queue is on, otherwise by a timer in this process
+    if (!queueEnabled()) startRecommendationJob();
+    console.info(`Job queue: ${queueEnabled() ? "Redis (worker runs the jobs)" : "off (emails sent directly)"}`);
   })
   .catch((err) => {
     // Exit so PM2/Docker restarts us instead of running without a listener

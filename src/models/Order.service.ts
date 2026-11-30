@@ -11,6 +11,7 @@ import MemberService from "./Member.service";
 import ProductModel from "../schema/Product.model";
 import { ProductStatus } from "../libs/types/enums/product.enum";
 import { normalizePhone } from "../libs/utils/member-input";
+import notifyService from "./Notify.service";
 
 const MAX_ORDER_ITEMS = 50;
 const MAX_ITEM_QUANTITY = 100;
@@ -238,8 +239,14 @@ class OrderService {
 
   private async returnStock(orderId: any) {
     const items = await this.orderItemModel.find({ orderId }).lean().exec();
-    for (const item of items)
-      await this.productModel.updateOne({ _id: item.productId }, { $inc: { productLeftCount: item.itemQuantity } }).exec();
+    for (const item of items) {
+      const before: any = await this.productModel
+        .findOneAndUpdate({ _id: item.productId }, { $inc: { productLeftCount: item.itemQuantity } }, { new: false })
+        .lean()
+        .exec();
+      // a cancelled order can bring a sold-out book back
+      if (before) notifyService.stockChanged(item.productId, before, { ...before, productLeftCount: (before.productLeftCount ?? 0) + item.itemQuantity });
+    }
   }
 }
 

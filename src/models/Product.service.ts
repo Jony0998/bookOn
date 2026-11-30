@@ -12,6 +12,7 @@ import { ViewGroup } from "../libs/types/enums/view.enum";
 import { LikeInput } from "../libs/types/like";
 import { LikeGroup } from "../libs/types/enums/like.enum";
 import { ParsedProductInput, assertDiscountBelowPrice } from "../libs/utils/product-input";
+import notifyService from "./Notify.service";
 
 class ProductService {
   private readonly productModel;
@@ -194,6 +195,8 @@ public async getProduct(
         .findOneAndUpdate({ _id: productId }, update, { new: true, runValidators: true })
         .exec();
       if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+      // sold out (or paused) -> on sale with copies: tell the readers who asked
+      notifyService.stockChanged(productId, current, result);
       return result;
     } catch (err: any) {
       if (err instanceof Errors) throw err;

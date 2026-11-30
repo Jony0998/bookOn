@@ -1,0 +1,76 @@
+<%- include('includes/header', { pageTitle: 'Tizim' }) %>
+<%
+  const QNAME = { mail: 'Email xatlar', maintenance: 'Xizmat vazifalari', notify: 'Bildirishnomalar' };
+  const QHINT = { mail: 'Tasdiqlash, parol tiklash, javoblar — xato boʻlsa 5 marta qayta urinadi', maintenance: 'Tavsiyalar har 6 soatda qayta hisoblanadi', notify: '“Kitob qaytib keldi” va “Savatda kitob qoldi” xatlari' };
+  const JOBNAME = { 'mail:send': 'Email', 'reco:rebuild': 'Tavsiyalar', 'stock:back': 'Kitob qaytdi', 'cart:remind': 'Savat eslatmasi' };
+  const STATES = [['waiting', 'Navbatda'], ['active', 'Bajarilmoqda'], ['delayed', 'Kechiktirilgan'], ['completed', 'Bajarildi'], ['failed', 'Yiqildi']];
+%>
+<body>
+  <div class="ad-shell">
+    <%- include('includes/sidebar') %>
+
+    <main class="ad-main">
+      <header class="ad-head">
+        <div>
+          <span class="ad-eyebrow">Texnik</span>
+          <h1>Tizim holati</h1>
+          <p>Fon vazifalari (BullMQ + Redis) va xizmatlar holati. Yiqilgan vazifani shu yerdan qayta ishga tushirish mumkin.</p>
+        </div>
+      </header>
+
+      <% if (retried) { %><div class="ad-saved" role="status"><i class="bi bi-arrow-repeat"></i> Vazifa qayta navbatga qoʻyildi.</div><% } %>
+
+      <section class="ad-kpis" aria-label="Xizmatlar">
+        <div class="ad-card ad-kpi"><span class="ad-kpi__icon <%= db ? 'is-ok' : '' %>"><i class="bi bi-database"></i></span><span class="ad-kpi__label">Maʼlumotlar bazasi</span><span class="ad-pill <%= db ? 'is-FINISH' : 'is-DELETE' %>"><%= db ? 'Ishlayapti' : 'Ulanmagan' %></span></div>
+        <div class="ad-card ad-kpi"><span class="ad-kpi__icon <%= queueOn && !queueError ? 'is-ok' : 'is-gold' %>"><i class="bi bi-stack"></i></span><span class="ad-kpi__label">Navbat (Redis)</span><span class="ad-pill <%= queueOn ? (queueError ? 'is-DELETE' : 'is-FINISH') : 'is-PAUSE' %>"><%= queueOn ? (queueError ? 'Javob bermayapti' : 'Ishlayapti') : 'Oʻchiq' %></span></div>
+        <div class="ad-card ad-kpi"><span class="ad-kpi__icon"><i class="bi bi-stars"></i></span><span class="ad-kpi__label">Tavsiyalar</span><span class="ad-kpi__sub"><%= reco ? 'Oxirgi: ' + dateTime(reco.at) + ' · ' + reco.books + ' kitob' : (queueOn ? 'Worker hisoblaydi' : 'Hali hisoblanmagan') %></span></div>
+      </section>
+
+      <% if (!queueOn) { %>
+        <div class="ad-card"><div class="ad-empty" style="padding:40px 16px"><i class="bi bi-info-circle"></i><b>Navbat oʻchiq</b><span>REDIS_URL sozlanmagan: emaillar darhol yuboriladi, tavsiyalar serverning oʻzida hisoblanadi, savat eslatmalari ishlamaydi.</span></div></div>
+      <% } else if (queueError) { %>
+        <div class="ad-card"><div class="ad-empty" style="padding:40px 16px"><i class="bi bi-exclamation-triangle" style="color:var(--danger)"></i><b>Redis javob bermayapti</b><span>Emaillar bu vaqtda toʻgʻridan-toʻgʻri yuboriladi. Xato: <%= queueError %></span></div></div>
+      <% } else { %>
+      <div class="ad-stack">
+        <% queues.forEach(function (q) { %>
+        <section class="ad-card" aria-labelledby="q-<%= q.name %>">
+          <div class="ad-card__head">
+            <h2 class="ad-card__title" id="q-<%= q.name %>"><i class="bi bi-list-task"></i> <%= QNAME[q.name] || q.name %></h2>
+            <span class="ad-hint" style="margin:0"><%= QHINT[q.name] || '' %></span>
+          </div>
+          <div class="ad-card__body">
+            <div class="ad-queue">
+              <% STATES.forEach(function (s) { %>
+                <div class="ad-queue__cell <%= s[0] === 'failed' && q.counts.failed ? 'is-bad' : '' %>"><strong class="ad-num"><%= q.counts[s[0]] || 0 %></strong><span><%= s[1] %></span></div>
+              <% }) %>
+            </div>
+            <% if (q.failed.length) { %>
+            <div class="ad-table-wrap" style="margin-top:16px">
+              <table class="ad-table">
+                <thead><tr><th>Vazifa</th><th>Xato</th><th class="is-num">Urinish</th><th>Vaqt</th><th><span class="visually-hidden">Amal</span></th></tr></thead>
+                <tbody>
+                  <% q.failed.forEach(function (j) { %>
+                  <tr>
+                    <td><b><%= JOBNAME[j.name] || j.name %></b><div class="ad-hint" style="margin:0">#<%= j.id %></div></td>
+                    <td style="max-width:420px;overflow-wrap:anywhere"><%= j.reason %></td>
+                    <td class="is-num"><%= j.attempts %></td>
+                    <td style="white-space:nowrap"><%= dateTime(j.at) %></td>
+                    <td>
+                      <form method="POST" action="/admin/system/retry/<%= q.name %>/<%= encodeURIComponent(j.id) %>">
+                        <button class="ad-btn ad-btn--ghost ad-btn--sm" type="submit"><i class="bi bi-arrow-repeat"></i> Qayta urinish</button>
+                      </form>
+                    </td>
+                  </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+            <% } %>
+          </div>
+        </section>
+        <% }) %>
+      </div>
+      <% } %>
+    </main>
+  </div>
+<%- include('includes/footer') %>

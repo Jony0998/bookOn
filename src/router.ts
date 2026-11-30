@@ -7,6 +7,7 @@ import orderController from "./controllers/order.controller";
 import articleController from "./controllers/article.controller";
 import inquiryController from "./controllers/inquiry.controller";
 import { accountLimiter, authLimiter } from "./libs/security";
+import notifyController from "./controllers/notify.controller";
 
 /** Root: redirect to admin panel */
 router.get("/", (req, res) => res.redirect("/admin"));
@@ -47,6 +48,8 @@ router.get("/product/all", productController.getProducts);
 router.get("/product/suggest", productController.suggest);
 router.get("/product/recommended", memberController.retrieveAuth, productController.getRecommended);
 router.get("/product/:id/similar", productController.getSimilar);
+router.post("/product/:id/notify-me", accountLimiter, memberController.retrieveAuth, notifyController.notifyMe);
+router.put("/member/cart", memberController.verifyAuth, notifyController.saveCart);
 router.get("/product/like-check", memberController.retrieveAuth, productController.checkUserLiked);
 router.get("/product/liked", memberController.verifyAuth, productController.getLikedProducts);
 router.post(

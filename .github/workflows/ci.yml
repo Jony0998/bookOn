@@ -23,6 +23,12 @@ jobs:
         options: >-
           --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
           --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7.4-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 20
 
     env:
       # The e2e harness refuses any database whose name doesn't end in _test
@@ -31,6 +37,8 @@ jobs:
       SECRET_TOKEN: ci-jwt-secret
       MAIL_DISABLED: "1"
       PUBLIC_URL: http://localhost:3000
+      # queue.e2e.js: BullMQ + worker against this Redis (database 1)
+      TEST_REDIS_URL: redis://127.0.0.1:6379/1
 
     steps:
       - uses: actions/checkout@v4
