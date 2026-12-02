@@ -12,6 +12,7 @@ import { JOB, QUEUE, closeQueues, getQueue, queueEnabled, redisConnection } from
 import { MailJob, deliverMail } from "./libs/utils/mailer";
 import recommendationService from "./models/Recommendation.service";
 import notifyService from "./models/Notify.service";
+import { TgMessage, sendTelegramNow } from "./telegram";
 
 /**
  * Background worker (its own process / container): sends queued emails,
@@ -28,6 +29,7 @@ const processors: Record<string, (job: Job) => Promise<unknown>> = {
   [JOB.recoRebuild]: () => recommendationService.rebuild(),
   [JOB.stockBack]: (job) => notifyService.stockBackJob(String(job.data.productId)),
   // the cart must have stayed unchanged for (almost) the whole delay
+  [JOB.telegram]: (job) => sendTelegramNow(job.data as TgMessage),
   [JOB.cartRemind]: (job) => notifyService.cartRemindJob(String(job.data.memberId), Date.now(), Math.max(0, (job.opts.delay ?? 0) - 60_000)),
 };
 

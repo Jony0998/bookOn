@@ -2,5 +2,8 @@ node_modules
 dist
 .env
 .env.production
+# any other local secrets file (.env.telegram, .env.local, ...); .env.example stays tracked
+.env.*
+!.env.example
 uploads
 .DS_Store

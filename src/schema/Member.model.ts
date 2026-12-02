@@ -64,6 +64,15 @@ const memberSchema = new Schema({
     default: 0,
   },
 
+  /** Telegram chat linked to this account (bot notifications). Never sent to clients. */
+  telegramChatId: {
+    type: String,
+    select: false,
+    index: { unique: true, sparse: true },
+  },
+  telegramLang: { type: String, enum: ["uz", "ru", "en"], select: false },
+  telegramLinkedAt: { type: Date, select: false },
+
 
 }, {timestamps: true}); //  {timestamps: true} --  bu orqali biz databaseda  createdAt , updatedAt malumotlarini qoyib beradi
 

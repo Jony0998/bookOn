@@ -21,7 +21,8 @@ export const securityHeaders = helmet({
       "font-src": ["'self'", "data:", "https://cdn.jsdelivr.net", "https://fonts.gstatic.com"],
       "img-src": ["'self'", "data:", "blob:"],
       "connect-src": ["'self'"],
-      "form-action": ["'self'"],
+      // the admin "connect Telegram" form redirects to the bot's deep link
+      "form-action": ["'self'", "https://t.me"],
       "frame-ancestors": ["'none'"],
       "object-src": ["'none'"],
       // nginx terminates HTTPS; locally the admin runs on plain http

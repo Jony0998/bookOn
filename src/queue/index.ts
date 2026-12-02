@@ -20,6 +20,7 @@ export const JOB = {
   recoRebuild: "reco:rebuild",
   stockBack: "stock:back",
   cartRemind: "cart:remind",
+  telegram: "tg:send",
 } as const;
 
 export const queueEnabled = () => !!process.env.REDIS_URL && process.env.QUEUE_DISABLED !== "1";
@@ -64,6 +65,18 @@ export const enqueueMail = async (job: MailJob): Promise<boolean> => {
     return true;
   } catch (err: any) {
     console.warn("[queue] mail not queued, sending directly:", err?.message || err);
+    return false;
+  }
+};
+
+/** A Telegram message (see telegram/): retried like emails; false = send directly */
+export const enqueueTelegram = async (msg: { chatId: string; text: string; buttons?: unknown }): Promise<boolean> => {
+  if (!queueEnabled()) return false;
+  try {
+    await withTimeout(getQueue(QUEUE.notify).add(JOB.telegram, msg, { attempts: 5, backoff: { type: "exponential", delay: 15_000 } }));
+    return true;
+  } catch (err: any) {
+    console.warn("[queue] telegram not queued, sending directly:", err?.message || err);
     return false;
   }
 };

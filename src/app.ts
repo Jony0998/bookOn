@@ -21,6 +21,8 @@ import { Server as SocketIOServer } from "socket.io";
 import { attachRealtime } from "./realtime";
 import mongoose from "mongoose";
 import { apiLimiter, securityHeaders } from "./libs/security";
+import { webhookCallback } from "grammy";
+import { getBot, telegramEnabled, webhookSecret } from "./telegram";
 
 const MongoDBStore = ConnectMongoDB(session);
 const store = new MongoDBStore({
@@ -78,6 +80,11 @@ app.use(
 app.use(apiLimiter);
 app.use(express.urlencoded({ extended: true, limit: "100kb" }));
 app.use(express.json({ limit: "100kb" })); // REST API
+
+// Telegram bot webhook: grammY checks the X-Telegram-Bot-Api-Secret-Token header
+if (telegramEnabled()) {
+  app.post("/telegram/webhook", webhookCallback(getBot(true), "express", { secretToken: webhookSecret(), onTimeout: "return" }));
+}
 // FRONTEND_URL may list several origins: "https://bookon.sale,https://www.bookon.sale"
 const allowedOrigins = (process.env.FRONTEND_URL || "")
   .split(",")

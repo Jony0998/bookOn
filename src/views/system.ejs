@@ -23,6 +23,20 @@
       <section class="ad-kpis" aria-label="Xizmatlar">
         <div class="ad-card ad-kpi"><span class="ad-kpi__icon <%= db ? 'is-ok' : '' %>"><i class="bi bi-database"></i></span><span class="ad-kpi__label">Maʼlumotlar bazasi</span><span class="ad-pill <%= db ? 'is-FINISH' : 'is-DELETE' %>"><%= db ? 'Ishlayapti' : 'Ulanmagan' %></span></div>
         <div class="ad-card ad-kpi"><span class="ad-kpi__icon <%= queueOn && !queueError ? 'is-ok' : 'is-gold' %>"><i class="bi bi-stack"></i></span><span class="ad-kpi__label">Navbat (Redis)</span><span class="ad-pill <%= queueOn ? (queueError ? 'is-DELETE' : 'is-FINISH') : 'is-PAUSE' %>"><%= queueOn ? (queueError ? 'Javob bermayapti' : 'Ishlayapti') : 'Oʻchiq' %></span></div>
+        <div class="ad-card ad-kpi">
+          <span class="ad-kpi__icon <%= tgLinked ? 'is-ok' : '' %>"><i class="bi bi-telegram"></i></span>
+          <span class="ad-kpi__label">Telegram bot</span>
+          <% if (!tgOn) { %>
+            <span class="ad-pill is-PAUSE">Sozlanmagan</span>
+          <% } else if (tgLinked) { %>
+            <span class="ad-pill is-FINISH">Ulangan</span>
+            <span class="ad-kpi__sub">Buyurtmalar va murojaatlar Telegram'ga keladi</span>
+            <form method="POST" action="/admin/telegram/unlink" onsubmit="return confirm('Telegram uzilsinmi? Xabarlar kelmay qoladi.')"><button class="ad-btn ad-btn--ghost ad-btn--sm" type="submit">Uzish</button></form>
+          <% } else { %>
+            <span class="ad-kpi__sub">Yangi buyurtmani Telegram'dan tasdiqlang</span>
+            <form method="POST" action="/admin/telegram/link" target="_blank"><button class="ad-btn ad-btn--primary ad-btn--sm" type="submit"><i class="bi bi-telegram"></i> Ulash</button></form>
+          <% } %>
+        </div>
         <div class="ad-card ad-kpi"><span class="ad-kpi__icon"><i class="bi bi-stars"></i></span><span class="ad-kpi__label">Tavsiyalar</span><span class="ad-kpi__sub"><%= reco ? 'Oxirgi: ' + dateTime(reco.at) + ' · ' + reco.books + ' kitob' : (queueOn ? 'Worker hisoblaydi' : 'Hali hisoblanmagan') %></span></div>
       </section>
 

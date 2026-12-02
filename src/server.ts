@@ -20,6 +20,7 @@ import { mailConfigured } from "./libs/utils/mailer";
 import { BOOK_INDEX, ensureBookIndex } from "./libs/search/books-index";
 import { startRecommendationJob } from "./models/Recommendation.service";
 import { queueEnabled } from "./queue";
+import { startTelegram } from "./telegram";
 
 mongoose.set("strictQuery", true);
 
@@ -57,6 +58,11 @@ mongoose
     // job scheduler when the queue is on, otherwise by a timer in this process
     if (!queueEnabled()) startRecommendationJob();
     console.info(`Job queue: ${queueEnabled() ? "Redis (worker runs the jobs)" : "off (emails sent directly)"}`);
+
+    // Telegram bot: webhook in production, polling locally, off without a token
+    startTelegram()
+      .then((mode) => console.info(`Telegram bot: ${mode}`))
+      .catch((err) => console.warn("Telegram bot failed to start:", err?.message || err));
   })
   .catch((err) => {
     // Exit so PM2/Docker restarts us instead of running without a listener

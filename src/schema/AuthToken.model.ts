@@ -3,6 +3,8 @@ import mongoose, { Schema } from "mongoose";
 export enum AuthTokenType {
   VERIFY_EMAIL = "VERIFY_EMAIL",
   RESET_PASSWORD = "RESET_PASSWORD",
+  /** /start code that links a Telegram chat to the account */
+  TELEGRAM_LINK = "TELEGRAM_LINK",
 }
 
 /**

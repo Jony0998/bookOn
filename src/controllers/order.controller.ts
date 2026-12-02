@@ -7,6 +7,7 @@ import OrderService from "../models/Order.service";
 import { OrderInquiry, OrderUpdateInput } from "../libs/types/order";
 import { OrderStatus } from "../libs/types/enums/order.enum";
 import { realtime } from "../realtime";
+import { telegram } from "../telegram";
 import notifyService from "../models/Notify.service";
 
 const orderService = new OrderService();
@@ -18,6 +19,7 @@ orderController.createOrder = async (req: ExtendedRequest, res: Response ) => {
       console.log("createOrder");
       const result = await orderService.createOrder(req.member, req.body);
       realtime.orderCreated(result);
+      telegram.orderCreated(result);
       // the cart became an order: no "books are waiting" reminder
       notifyService.clearCart(String(req.member._id)).catch(() => undefined);
 
@@ -55,6 +57,7 @@ orderController.updateOrder = async (req: ExtendedRequest, res: Response ) => {
       const input: OrderUpdateInput = req.body;
       const result = await orderService.updateOrder(req.member, input);
       realtime.orderStatus(result, "READER");
+      telegram.orderStatus(result, "READER");
 
       res.status(HttpCode.OK).json({ result });
    } catch(err) {
@@ -69,6 +72,7 @@ orderController.updateOrderByLibrary = async (req: ExtendedRequest, res: Respons
    try {
       const result = await orderService.updateOrderByLibrary(String(req.params.id), req.body?.orderStatus);
       realtime.orderStatus(result, "LIBRARY");
+      telegram.orderStatus(result, "LIBRARY");
       res.status(HttpCode.OK).json({ result });
    } catch (err) {
       console.log("Error updateOrderByLibrary:", err);

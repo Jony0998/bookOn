@@ -6,6 +6,8 @@ import notifyService from "../models/Notify.service";
 import { queueEnabled, queueStats, retryFailed } from "../queue";
 import recommendationService from "../models/Recommendation.service";
 import mongoose from "mongoose";
+import { telegramEnabled } from "../telegram";
+import { isLinked } from "./telegram.controller";
 
 const notifyController: T = {};
 
@@ -52,6 +54,8 @@ notifyController.adminSystem = async (req: AdminRequest, res: Response) => {
     queueError,
     reco: recommendationService.lastRun,
     retried: req.query.retried === "1",
+    tgOn: telegramEnabled(),
+    tgLinked: telegramEnabled() ? await isLinked(req.session.member._id) : false,
   });
 };
 

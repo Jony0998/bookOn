@@ -55,6 +55,8 @@ const startServer = async (root, port = 3013, env = {}) => {
       ACCOUNT_RATE_LIMIT: "1000",
       // no job queue unless a suite asks for one (queue.e2e.js)
       REDIS_URL: "",
+      // no Telegram bot unless a suite asks for one (telegram.e2e.js, with a fake Bot API)
+      TELEGRAM_BOT_TOKEN: "",
       ...env,
     },
   });

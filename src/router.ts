@@ -8,6 +8,7 @@ import articleController from "./controllers/article.controller";
 import inquiryController from "./controllers/inquiry.controller";
 import { accountLimiter, authLimiter } from "./libs/security";
 import notifyController from "./controllers/notify.controller";
+import telegramController from "./controllers/telegram.controller";
 
 /** Root: redirect to admin panel */
 router.get("/", (req, res) => res.redirect("/admin"));
@@ -40,6 +41,10 @@ router.post(
 );
 
 router.get("/member/top-users", memberController.getTopUsers);
+// Telegram link (before /member/:memberId, which would swallow "telegram")
+router.get("/member/telegram", memberController.verifyAuth, telegramController.status);
+router.post("/member/telegram/link", memberController.verifyAuth, telegramController.link);
+router.delete("/member/telegram", memberController.verifyAuth, telegramController.unlink);
 router.get("/member/:memberId", memberController.getMemberPublic);
 
 /** Product **/

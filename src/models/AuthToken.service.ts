@@ -5,9 +5,12 @@ import Errors, { HttpCode, Message } from "../libs/types/Errors";
 const LIFETIME_MS: Record<AuthTokenType, number> = {
   [AuthTokenType.VERIFY_EMAIL]: 48 * 3600 * 1000, // 2 days
   [AuthTokenType.RESET_PASSWORD]: 3600 * 1000, // 1 hour
+  [AuthTokenType.TELEGRAM_LINK]: 15 * 60 * 1000, // 15 minutes
 };
 /** Minimum gap between two emails of the same kind to the same member */
 export const RESEND_COOLDOWN_MS = 60 * 1000;
+/** Telegram links are not emails: a second click a few seconds later is fine */
+const COOLDOWN_MS: Partial<Record<AuthTokenType, number>> = { [AuthTokenType.TELEGRAM_LINK]: 3000 };
 
 const hash = (raw: string) => crypto.createHash("sha256").update(raw).digest("hex");
 
@@ -18,7 +21,7 @@ class AuthTokenService {
    */
   public async issue(memberId: any, type: AuthTokenType): Promise<string> {
     const recent = await AuthTokenModel.findOne({ memberId, type }).sort({ createdAt: -1 }).lean().exec();
-    if (recent && Date.now() - new Date(recent.createdAt as Date).getTime() < RESEND_COOLDOWN_MS)
+    if (recent && Date.now() - new Date(recent.createdAt as Date).getTime() < (COOLDOWN_MS[type] ?? RESEND_COOLDOWN_MS))
       throw new Errors(HttpCode.TOO_MANY_REQUESTS, Message.TOO_MANY_REQUESTS);
 
     await AuthTokenModel.deleteMany({ memberId, type }).exec();
