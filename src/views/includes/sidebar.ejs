@@ -34,6 +34,7 @@
       <i class="bi bi-chat-left-text"></i> Murojaatlar
       <% if (newInquiries > 0) { %><span class="ad-nav__badge" title="Javob kutayotgan murojaatlar"><%= newInquiries %></span><% } %>
     </a>
+    <a href="/admin/analytics" class="<%= current === 'analytics' ? 'is-active' : '' %>" <%= current === 'analytics' ? 'aria-current=page' : '' %>><i class="bi bi-graph-up"></i> Analitika</a>
     <a href="/admin/product/all" class="<%= current === 'products' ? 'is-active' : '' %>" <%= current === 'products' ? 'aria-current=page' : '' %>><i class="bi bi-book"></i> Kitoblar</a>
     <a href="/admin/article/all" class="<%= current === 'articles' ? 'is-active' : '' %>" <%= current === 'articles' ? 'aria-current=page' : '' %>><i class="bi bi-newspaper"></i> Yangiliklar</a>
     <a href="/admin/user/all" class="<%= current === 'users' ? 'is-active' : '' %>" <%= current === 'users' ? 'aria-current=page' : '' %>><i class="bi bi-people"></i> Kitobxonlar</a>

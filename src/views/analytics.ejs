@@ -1,0 +1,166 @@
+<%- include('includes/header', { pageTitle: 'Analitika' }) %>
+<%
+  const k = data.kpis;
+  const r = data.range;
+  const MONTHS = ['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'];
+  const dayLabel = function (s) { const p = s.split('-'); return Number(p[2]) + '-' + MONTHS[Number(p[1]) - 1] + ', ' + p[0]; };
+  const num = function (n) { return Number(n || 0).toLocaleString('ru-RU').replace(/ /g, ' '); };
+  const presets = [[7, '7 kun'], [30, '30 kun'], [90, '90 kun'], [365, '1 yil']];
+  const qs = r.preset ? 'days=' + r.preset : 'from=' + r.from + '&to=' + r.to;
+  const periodName = r.preset ? 'oldingi ' + r.days + ' kunga' : 'oldingi davrga';
+  // delta: direction arrow + words; colour only says good/bad, never alone
+  const delta = function (change, upIsGood) {
+    if (change === null || change === undefined) return { cls: 'is-flat', text: 'Oldingi davrda maʼlumot yoʻq', icon: 'bi-dash' };
+    if (change === 0) return { cls: 'is-flat', text: 'Oʻzgarmadi (' + periodName + ' nisbatan)', icon: 'bi-dash' };
+    const up = change > 0;
+    return { cls: (up === upIsGood) ? 'is-good' : 'is-bad', text: (up ? '+' : '') + change + '% ' + periodName + ' nisbatan', icon: up ? 'bi-arrow-up-right' : 'bi-arrow-down-right' };
+  };
+  const sold = data.statuses.filter(function (s) { return s.status === 'PROCESS' || s.status === 'FINISH'; }).reduce(function (n, s) { return n + s.count; }, 0);
+  const placed = k.placed.value;
+  const STATUS = [
+    { key: 'PAUSE', name: 'Tasdiq kutmoqda', icon: 'bi-hourglass-split', cls: 'is-PAUSE' },
+    { key: 'PROCESS', name: 'Yoʻlda', icon: 'bi-truck', cls: 'is-PROCESS' },
+    { key: 'FINISH', name: 'Yetkazildi', icon: 'bi-check2-circle', cls: 'is-FINISH' },
+    { key: 'DELETE', name: 'Bekor qilingan', icon: 'bi-x-circle', cls: 'is-DELETE' },
+  ];
+  const cancelD = (function () {
+    if (k.cancelRate.previous === null) return { cls: 'is-flat', text: 'Oldingi davrda maʼlumot yoʻq', icon: 'bi-dash' };
+    const diff = Math.round((k.cancelRate.value - k.cancelRate.previous) * 10) / 10;
+    if (diff === 0) return { cls: 'is-flat', text: 'Oʻzgarmadi', icon: 'bi-dash' };
+    return { cls: diff < 0 ? 'is-good' : 'is-bad', text: (diff > 0 ? '+' : '') + diff + ' p.p. ' + periodName + ' nisbatan', icon: diff > 0 ? 'bi-arrow-up-right' : 'bi-arrow-down-right' };
+  })();
+%>
+<body>
+  <div class="ad-shell">
+    <%- include('includes/sidebar') %>
+
+    <main class="ad-main ad-analytics">
+      <header class="ad-head">
+        <div>
+          <span class="ad-eyebrow">Savdo</span>
+          <h1>Analitika</h1>
+          <p><%= dayLabel(r.from) %> — <%= dayLabel(r.to) %> · <%= r.days %> kun (Toshkent vaqti). Tushum — tasdiqlangan va yetkazilgan buyurtmalar.</p>
+        </div>
+        <div class="ad-head__actions">
+          <a class="ad-btn ad-btn--ghost" href="/admin/analytics/export.csv?<%= qs %>"><i class="bi bi-filetype-csv"></i> CSV yuklab olish</a>
+        </div>
+      </header>
+
+      <div class="ad-filters" role="group" aria-label="Davr">
+        <nav class="ad-segment" aria-label="Tayyor davrlar">
+          <% presets.forEach(function (p) { %>
+            <a href="/admin/analytics?days=<%= p[0] %>" class="<%= r.preset === p[0] ? 'is-active' : '' %>" <%= r.preset === p[0] ? 'aria-current=page' : '' %>><%= p[1] %></a>
+          <% }) %>
+        </nav>
+        <form class="ad-range" method="GET" action="/admin/analytics">
+          <label><span class="visually-hidden">Boshlanish</span><input class="form-control" type="date" name="from" value="<%= r.from %>" required></label>
+          <span aria-hidden="true">—</span>
+          <label><span class="visually-hidden">Tugash</span><input class="form-control" type="date" name="to" value="<%= r.to %>" required></label>
+          <button class="ad-btn ad-btn--ghost ad-btn--sm" type="submit">Koʻrsatish</button>
+        </form>
+      </div>
+
+      <section class="ad-stats" aria-label="Asosiy koʻrsatkichlar">
+        <% const d1 = delta(k.revenue.change, true); %>
+        <div class="ad-card ad-stat ad-stat--hero">
+          <span class="ad-stat__label">Tushum</span>
+          <span class="ad-stat__hero"><%= money(k.revenue.value) %></span>
+          <span class="ad-delta <%= d1.cls %>"><i class="bi <%= d1.icon %>" aria-hidden="true"></i> <%= d1.text %></span>
+        </div>
+        <% [
+             ['Buyurtmalar', num(placed), delta(k.placed.change, true), sold + ' ta tasdiqlangan'],
+             ['Oʻrtacha chek', money(k.averageOrder.value), delta(k.averageOrder.change, true), 'tasdiqlangan buyurtmalar boʻyicha'],
+             ['Bekor qilinganlar', k.cancelRate.value + '%', cancelD, 'barcha buyurtmalardan'],
+             ['Yangi kitobxonlar', num(k.newReaders.value), delta(k.newReaders.change, true), 'roʻyxatdan oʻtganlar'],
+           ].forEach(function (t) { %>
+        <div class="ad-card ad-stat">
+          <span class="ad-stat__label"><%= t[0] %></span>
+          <span class="ad-stat__value"><%= t[1] %></span>
+          <span class="ad-stat__sub"><%= t[3] %></span>
+          <span class="ad-delta <%= t[2].cls %>"><i class="bi <%= t[2].icon %>" aria-hidden="true"></i> <%= t[2].text %></span>
+        </div>
+        <% }) %>
+      </section>
+
+      <div class="ad-charts">
+        <section class="ad-card ad-chart-card ad-chart-card--wide" aria-labelledby="c-revenue">
+          <div class="ad-card__head"><h2 class="ad-card__title" id="c-revenue"><i class="bi bi-graph-up"></i> Kunlik tushum</h2></div>
+          <div class="ad-card__body">
+            <% if (k.revenue.value > 0) { %>
+              <div class="ad-chart" style="height:260px"><canvas id="chart-revenue" role="img" aria-label="Kunlik tushum grafigi, jadval koʻrinishi pastda"></canvas></div>
+            <% } else { %>
+              <div class="ad-empty"><i class="bi bi-graph-up"></i><span>Bu davrda tasdiqlangan buyurtma yoʻq.</span></div>
+            <% } %>
+            <details class="ad-table-view"><summary>Jadval koʻrinishi</summary>
+              <div class="ad-table-wrap"><table class="ad-table"><thead><tr><th>Kun</th><th class="is-num">Buyurtmalar</th><th class="is-num">Tushum</th></tr></thead><tbody>
+                <% data.daily.filter(function (d) { return d.placed || d.revenue; }).forEach(function (d) { %><tr><td><%= dayLabel(d.day) %></td><td class="is-num"><%= d.placed %></td><td class="is-num"><%= money(d.revenue) %></td></tr><% }) %>
+              </tbody></table></div>
+            </details>
+          </div>
+        </section>
+
+        <section class="ad-card ad-chart-card ad-chart-card--wide" aria-labelledby="c-orders">
+          <div class="ad-card__head"><h2 class="ad-card__title" id="c-orders"><i class="bi bi-bar-chart"></i> Kunlik buyurtmalar</h2><span class="ad-hint" style="margin:0">bekor qilinganlar ham kiradi</span></div>
+          <div class="ad-card__body">
+            <% if (placed > 0) { %>
+              <div class="ad-chart" style="height:200px"><canvas id="chart-orders" role="img" aria-label="Kunlik buyurtmalar soni grafigi, jadval yuqorida"></canvas></div>
+            <% } else { %>
+              <div class="ad-empty"><i class="bi bi-inbox"></i><span>Bu davrda buyurtma yoʻq.</span></div>
+            <% } %>
+          </div>
+        </section>
+
+        <section class="ad-card ad-chart-card" aria-labelledby="c-books">
+          <div class="ad-card__head"><h2 class="ad-card__title" id="c-books"><i class="bi bi-book"></i> Eng koʻp tushum keltirgan kitoblar</h2></div>
+          <div class="ad-card__body">
+            <% if (data.topBooks.length) { %>
+              <div class="ad-chart" style="height:<%= Math.max(120, data.topBooks.length * 34 + 30) %>px"><canvas id="chart-books" role="img" aria-label="Kitoblar boʻyicha tushum, jadval koʻrinishi pastda"></canvas></div>
+              <details class="ad-table-view"><summary>Jadval koʻrinishi</summary>
+                <div class="ad-table-wrap"><table class="ad-table"><thead><tr><th>Kitob</th><th class="is-num">Sotildi (dona)</th><th class="is-num">Tushum</th></tr></thead><tbody>
+                  <% data.topBooks.forEach(function (b) { %><tr><td><b><%= b.name %></b><% if (b.author) { %><div class="ad-hint" style="margin:0"><%= b.author %></div><% } %></td><td class="is-num"><%= b.copies %></td><td class="is-num"><%= money(b.revenue) %></td></tr><% }) %>
+                </tbody></table></div>
+              </details>
+            <% } else { %>
+              <div class="ad-empty"><i class="bi bi-book"></i><span>Bu davrda sotilgan kitob yoʻq.</span></div>
+            <% } %>
+          </div>
+        </section>
+
+        <section class="ad-card ad-chart-card" aria-labelledby="c-genres">
+          <div class="ad-card__head"><h2 class="ad-card__title" id="c-genres"><i class="bi bi-collection"></i> Janrlar boʻyicha tushum</h2></div>
+          <div class="ad-card__body">
+            <% if (data.genres.length) { %>
+              <div class="ad-chart" style="height:<%= Math.max(120, data.genres.length * 34 + 30) %>px"><canvas id="chart-genres" role="img" aria-label="Janrlar boʻyicha tushum, jadval koʻrinishi pastda"></canvas></div>
+              <details class="ad-table-view"><summary>Jadval koʻrinishi</summary>
+                <div class="ad-table-wrap"><table class="ad-table"><thead><tr><th>Janr</th><th class="is-num">Sotildi (dona)</th><th class="is-num">Tushum</th></tr></thead><tbody>
+                  <% data.genres.forEach(function (g) { %><tr><td><%= GENRE_LABEL[g.genre] || g.genre %></td><td class="is-num"><%= g.copies %></td><td class="is-num"><%= money(g.revenue) %></td></tr><% }) %>
+                </tbody></table></div>
+              </details>
+            <% } else { %>
+              <div class="ad-empty"><i class="bi bi-collection"></i><span>Bu davrda sotilgan kitob yoʻq.</span></div>
+            <% } %>
+          </div>
+        </section>
+
+        <section class="ad-card ad-chart-card ad-chart-card--wide" aria-labelledby="c-status">
+          <div class="ad-card__head"><h2 class="ad-card__title" id="c-status"><i class="bi bi-funnel"></i> Buyurtmalar holati</h2><span class="ad-hint" style="margin:0"><%= placed %> ta buyurtma</span></div>
+          <div class="ad-card__body">
+            <ul class="ad-meters">
+              <% STATUS.forEach(function (s) { const row = data.statuses.find(function (x) { return x.status === s.key; }) || { count: 0, total: 0 }; const share = placed ? Math.round(row.count / placed * 1000) / 10 : 0; %>
+              <li>
+                <span class="ad-meters__name"><i class="bi <%= s.icon %>" aria-hidden="true"></i> <%= s.name %></span>
+                <span class="ad-meters__track" role="img" aria-label="<%= s.name %>: <%= row.count %> ta, <%= share %>%"><span class="ad-meters__fill <%= s.cls %>" style="width:<%= share %>%"></span></span>
+                <span class="ad-meters__figure"><b><%= row.count %></b> · <%= share %>% · <%= money(row.total) %></span>
+              </li>
+              <% }) %>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script type="application/json" id="analytics-data"><%- JSON.stringify({ daily: data.daily, topBooks: data.topBooks, genres: data.genres.map(function (g) { return { label: GENRE_LABEL[g.genre] || g.genre, revenue: g.revenue, copies: g.copies }; }) }).replace(/</g, '\\u003c') %></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="<%= asset('/js/admin-analytics.js') %>"></script>
+<%- include('includes/footer') %>

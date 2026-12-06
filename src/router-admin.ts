@@ -11,6 +11,7 @@ import InquiryModel, { InquiryStatus } from "./schema/Inquiry.model";
 import inquiryController from "./controllers/inquiry.controller";
 import notifyController from "./controllers/notify.controller";
 import telegramController from "./controllers/telegram.controller";
+import analyticsController from "./controllers/analytics.controller";
 import { OrderStatus } from "./libs/types/enums/order.enum";
 import { MemberType } from "./libs/types/enums/member.enum";
 
@@ -71,6 +72,11 @@ routerAdmin.post(
 );
 
   routerAdmin.post("/recommendations/rebuild", libraryController.verifyLibrary, productController.rebuildRecommendations);
+
+  /** Analytics: sales, books, genres, order statuses; CSV export **/
+  routerAdmin.get("/analytics", libraryController.verifyLibrary, analyticsController.page);
+  routerAdmin.get("/analytics/data", libraryController.verifyLibrary, analyticsController.data);
+  routerAdmin.get("/analytics/export.csv", libraryController.verifyLibrary, analyticsController.exportCsv);
 
   /** System: job queues, health **/
   routerAdmin.get("/system", libraryController.verifyLibrary, notifyController.adminSystem);

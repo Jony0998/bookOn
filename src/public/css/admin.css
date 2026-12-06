@@ -388,6 +388,71 @@ a { color: var(--accent); }
 .ad-facts a { color: var(--accent); font-weight: 700; }
 @media (max-width: 1100px) { .ad-thread-grid { grid-template-columns: minmax(0, 1fr); } }
 
+/* Analytics: chart tokens per theme (data hue validated with the dataviz script) */
+:root {
+  --viz-1: #2a78d6;
+  --viz-1-wash: rgba(42, 120, 214, 0.1);
+  --viz-grid: #ece6d8;
+  --viz-axis: #c9bfa9;
+  --viz-muted: #6f6878;
+  --viz-ink: #1c1a27;
+  --viz-ink2: #5b5566;
+  --viz-tip-bg: #1c1a27;
+  --viz-tip-ink: #f3eee4;
+}
+:root[data-theme="dark"] {
+  --viz-1: #3987e5;
+  --viz-1-wash: rgba(57, 135, 229, 0.12);
+  --viz-grid: #2c2a3b;
+  --viz-axis: #423f56;
+  --viz-muted: #9a93a6;
+  --viz-ink: #f3eee4;
+  --viz-ink2: #b3abbe;
+  --viz-tip-bg: #f3eee4;
+  --viz-tip-ink: #1c1a27;
+}
+.ad-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.ad-range { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--ink2); }
+.ad-range .form-control { min-height: 38px; padding: 4px 10px; width: auto; }
+.ad-stats { display: grid; grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+.ad-stat { padding: 18px 20px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ad-stat__label { font-size: 13px; font-weight: 800; color: var(--ink2); }
+.ad-stat__hero { font-family: var(--font-ui, system-ui), sans-serif; font-size: 48px; line-height: 1.05; font-weight: 800; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.ad-stat__value { font-size: 28px; line-height: 1.1; font-weight: 800; }
+.ad-stat__sub { font-size: 12px; color: var(--ink2); }
+.ad-delta { margin-top: auto; padding-top: 6px; display: inline-flex; align-items: baseline; gap: 4px; font-size: 12px; font-weight: 700; }
+.ad-delta.is-good { color: var(--ok); }
+.ad-delta.is-bad { color: var(--danger); }
+.ad-delta.is-flat { color: var(--ink2); }
+.ad-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.ad-chart-card { min-width: 0; }
+.ad-chart-card--wide { grid-column: 1 / -1; }
+.ad-chart { position: relative; width: 100%; }
+.ad-table-view { margin-top: 14px; }
+.ad-table-view summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--accent); }
+.ad-table-view .ad-table-wrap { max-height: 320px; overflow: auto; margin-top: 8px; }
+/* order statuses: a meter list — name + icon, bar (share), figures; colour never alone */
+.ad-meters { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.ad-meters li { display: grid; grid-template-columns: 180px minmax(0, 1fr) 210px; align-items: center; gap: 14px; }
+.ad-meters__name { font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+.ad-meters__track { height: 8px; border-radius: 99px; background: var(--surface2); overflow: hidden; }
+.ad-meters__fill { display: block; height: 100%; border-radius: 99px; min-width: 0; }
+.ad-meters__fill.is-PAUSE { background: var(--warn); }
+.ad-meters__fill.is-PROCESS { background: var(--accent); }
+.ad-meters__fill.is-FINISH { background: var(--ok); }
+.ad-meters__fill.is-DELETE { background: var(--danger); }
+.ad-meters__figure { font-size: 13px; color: var(--ink2); text-align: right; font-variant-numeric: tabular-nums; }
+.ad-meters__figure b { color: var(--ink); }
+@media (max-width: 1280px) { .ad-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ad-stat--hero { grid-column: 1 / -1; } }
+@media (max-width: 900px) { .ad-charts { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .ad-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ad-stat__hero { font-size: 40px; }
+  .ad-meters li { grid-template-columns: minmax(0, 1fr) auto; }
+  .ad-meters__track { grid-column: 1 / -1; grid-row: 2; }
+  .ad-meters__figure { text-align: right; }
+}
+
 /* System page: job counts per queue */
 .ad-queue { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 .ad-queue__cell { padding: 12px 14px; border-radius: 14px; background: var(--surface2); display: flex; flex-direction: column; gap: 2px; }
